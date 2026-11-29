@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
+import { AddToHomeScreenSteps } from "@/components/AddToHomeScreen";
 import { Cici } from "@/components/Cici";
 import { FEEDBACK_FORM_URL, HAMAPPS_URL, SCHEDULER_URL } from "@/lib/site";
 
@@ -103,42 +104,9 @@ export function SiteFooter() {
         {homeScreenOpen && (
           <div
             ref={instructionsRef}
-            className="mt-4 scroll-mb-4 space-y-4 rounded-xl border border-zinc-200 bg-white p-5 text-base text-zinc-700 dark:border-zinc-800 dark:bg-surface dark:text-zinc-300"
+            className="mt-4 scroll-mb-4 rounded-xl border border-zinc-200 bg-white p-5 text-base text-zinc-700 dark:border-zinc-800 dark:bg-surface dark:text-zinc-300"
           >
-            <div>
-              <p className="mb-1 text-lg font-semibold text-zinc-900 dark:text-zinc-100">iPhone (Safari)</p>
-              <ol className="list-decimal space-y-1 pl-6">
-                <li>Tap the three dots (•••) in the bottom-right corner.</li>
-                <li>Tap &quot;Share.&quot;</li>
-                <li>Tap &quot;View More.&quot;</li>
-                <li>Tap &quot;Add to Home Screen.&quot;</li>
-                <li>Tap &quot;Add.&quot;</li>
-              </ol>
-            </div>
-            <div>
-              <p className="mb-1 text-lg font-semibold text-zinc-900 dark:text-zinc-100">iPhone (Chrome)</p>
-              <ol className="list-decimal space-y-1 pl-6">
-                <li>Tap the Share button on the right side of the address bar.</li>
-                <li>Tap &quot;View More.&quot;</li>
-                <li>Scroll down a little and tap &quot;Add to Home Screen.&quot;</li>
-                <li>Tap &quot;Add.&quot;</li>
-              </ol>
-            </div>
-            <div>
-              <p className="mb-1 text-lg font-semibold text-zinc-900 dark:text-zinc-100">Android (Chrome)</p>
-              <ol className="list-decimal space-y-1 pl-6">
-                <li>
-                  Open the{" "}
-                  <Link href="/" className="font-medium text-blue-600 hover:underline dark:text-blue-400">
-                    homepage
-                  </Link>{" "}
-                  in Chrome.
-                </li>
-                <li>Tap the menu (three dots) in the top-right corner.</li>
-                <li>Tap &quot;Add to Home screen&quot; (or &quot;Install app&quot;).</li>
-                <li>Tap &quot;Add&quot; to confirm.</li>
-              </ol>
-            </div>
+            <AddToHomeScreenSteps />
           </div>
         )}
       </div>
