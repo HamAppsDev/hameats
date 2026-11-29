@@ -61,10 +61,21 @@ function clearLocal() {
   } catch {}
 }
 
-/** The signed-in person's favorite dishes, kept in step with their account. */
+/** A dish's place in the change queue: its name compared the way the database compares it. */
+const dishKey = (dish: string) => dish.trim().toLowerCase();
+
+/**
+ * The signed-in person's favorite dishes, kept in step with their account.
+ *
+ * The list on screen is a local copy: tapping a star changes it at once, and the change is saved to the database in the
+ * background. Each dish has at most one save in flight; taps made meanwhile are remembered and the latest one is sent
+ * when that save finishes, so quick double taps can never reach the database out of order. A save that fails puts the
+ * dish back the way the database last had it and shows the error under the star.
+ */
 export function FavoritesProvider({ children }: { children: ReactNode }) {
   const me = useMe();
   const signedIn = me.status === "in";
+  const signedOut = me.status === "out";
   const [favorites, setFavorites] = useState<string[]>([]);
   const [status, setStatus] = useState<Favorites["status"]>("loading");
   const [error, setError] = useState("");
@@ -72,6 +83,23 @@ export function FavoritesProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     latest.current = favorites;
   }, [favorites]);
+
+  /** The list as the database last reported it. */
+  const confirmed = useRef<string[]>([]);
+  /** Changes made on screen that the database hasn't confirmed yet, by dish. */
+  const wanted = useRef(new Map<string, { dish: string; saved: boolean }>());
+  /** Dishes with a save on its way to the database. */
+  const sending = useRef(new Set<string>());
+
+  /** The database's list with the not-yet-saved changes laid over it: what the screen should show. */
+  const withWanted = useCallback((list: string[]) => {
+    let out = list;
+    for (const [key, w] of wanted.current) {
+      out = out.filter((f) => dishKey(f) !== key);
+      if (w.saved) out = [...out, w.dish];
+    }
+    return out;
+  }, []);
 
   useEffect(() => {
     if (!signedIn) return;
@@ -88,44 +116,83 @@ export function FavoritesProvider({ children }: { children: ReactNode }) {
           track("favorites_imported", { count: local.length });
         }
         if (cancelled) return;
-        setFavorites(body.favorites);
+        confirmed.current = body.favorites;
+        setFavorites(withWanted(body.favorites));
         setStatus("ready");
       } catch {
         if (!cancelled) setStatus("error");
       }
     })();
+    const queue = wanted.current;
+    const inFlight = sending.current;
     return () => {
       cancelled = true;
       // Logged out: forget them, so the next person to log in on this phone never sees them.
+      queue.clear();
+      inFlight.clear();
+      confirmed.current = [];
       setFavorites([]);
       setStatus("loading");
     };
-  }, [signedIn]);
+  }, [signedIn, withWanted]);
+
+  /** Sends the latest change for one dish, then any change made while it was on its way. */
+  const send = useCallback((first: string) => {
+    const run = (key: string) => {
+      const w = wanted.current.get(key);
+      if (!w || sending.current.has(key)) return;
+      sending.current.add(key);
+      api<{ favorites: string[] }>("/api/favorites", "POST", { dish: w.dish, saved: w.saved })
+        .then((body) => {
+          sending.current.delete(key);
+          confirmed.current = body.favorites;
+          if (wanted.current.get(key) === w) wanted.current.delete(key);
+          // Everything saved: take the database's list, which also picks up changes made on another phone.
+          if (!wanted.current.size && !sending.current.size) setFavorites(body.favorites);
+          else run(key);
+        })
+        .catch((e: Error) => {
+          sending.current.delete(key);
+          wanted.current.delete(key);
+          const stored = confirmed.current.find((f) => dishKey(f) === key);
+          setFavorites((now) => {
+            const without = now.filter((f) => dishKey(f) !== key);
+            return stored ? [...without, stored] : without;
+          });
+          setError(e.message);
+        });
+    };
+    run(first);
+  }, []);
 
   const isFavorite = useCallback((dish: string) => favorites.some((f) => sameDish(f, dish)), [favorites]);
 
   const toggle = useCallback(
     (dish: string, source: string) => {
-      if (!signedIn) {
+      if (signedOut) {
         try {
           sessionStorage.setItem(PENDING_KEY, dish);
         } catch {}
         track("favorite_login_prompt", { dish, source });
+        // Opens the login screen with Cici (components/JoinSheets.tsx).
         signInWithGoogle();
         return;
       }
+      // Still finding out whether they're logged in: ignore the tap rather than wrongly asking a logged-in person to log in.
+      if (!signedIn) return;
       const before = latest.current;
       const match = before.find((f) => sameDish(f, dish));
       const saved = !match;
+      const next = saved ? [...before, dish] : before.filter((f) => !sameDish(f, dish));
+      latest.current = next;
       setError("");
-      setFavorites(saved ? [...before, dish] : before.filter((f) => !sameDish(f, dish)));
+      setFavorites(next);
       track(saved ? "favorite_added" : "favorite_removed", { dish, source });
-      api("/api/favorites", "POST", { dish: match ?? dish, saved }).catch((e: Error) => {
-        setFavorites((now) => (saved ? now.filter((f) => !sameDish(f, dish)) : [...now, match!]));
-        setError(e.message);
-      });
+      const key = dishKey(dish);
+      wanted.current.set(key, { dish: match ?? dish, saved });
+      send(key);
     },
-    [signedIn],
+    [signedIn, signedOut, send],
   );
 
   const value = useMemo<Favorites>(

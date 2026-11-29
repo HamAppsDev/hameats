@@ -1,7 +1,8 @@
+import { FavoriteButton } from "@/components/FavoriteButton";
 import { orderedStations } from "@/lib/halls";
 import type { MealMenu, MenuItem } from "@/lib/types";
 
-/** One food as a Classic-style card. Tap it to open its page. */
+/** One food as a Classic-style card. Tap it to open its page, or its star to save it to Favorites. */
 export function ItemCard({ item, onSelect }: { item: MenuItem; onSelect: () => void }) {
   return (
     <div className="flex w-full items-center gap-1 rounded-xl border border-zinc-200 bg-white pr-2 transition hover:border-zinc-300 dark:border-zinc-800 dark:bg-surface dark:hover:border-zinc-700">
@@ -17,6 +18,7 @@ export function ItemCard({ item, onSelect }: { item: MenuItem; onSelect: () => v
           />
         </svg>
       </button>
+      <FavoriteButton dish={item.name} source="menu_list" />
     </div>
   );
 }

@@ -15,7 +15,17 @@ export function StarIcon({ filled, className }: { filled: boolean; className?: s
  * Star a dish to save it to your Favorites. Logged out, tapping it asks you to log in first. `size="lg"` is the labeled
  * button on a food's page. Hidden when favorites aren't available (no database connected).
  */
-export function FavoriteButton({ dish, source, size = "sm" }: { dish: string; source: string; size?: "sm" | "lg" }) {
+export function FavoriteButton({
+  dish,
+  source,
+  size = "sm",
+  className = "",
+}: {
+  dish: string;
+  source: string;
+  size?: "sm" | "lg";
+  className?: string;
+}) {
   const { status } = useMe();
   const { isFavorite, toggle, error } = useFavorites();
   if (status === "off") return null;
@@ -48,8 +58,8 @@ export function FavoriteButton({ dish, source, size = "sm" }: { dish: string; so
       type="button"
       onClick={() => toggle(dish, source)}
       aria-pressed={on}
-      aria-label={on ? `Remove ${dish} from Favorites` : `Save ${dish} to Favorites`}
-      className={`flex size-11 shrink-0 items-center justify-center rounded-full transition hover:bg-zinc-200/60 dark:hover:bg-zinc-800 ${
+      aria-label={on ? `Remove ${dish} from Favorites` : status === "out" ? `Log in to save ${dish} to Favorites` : `Save ${dish} to Favorites`}
+      className={`${className} flex size-11 shrink-0 items-center justify-center rounded-full transition hover:bg-zinc-200/60 dark:hover:bg-zinc-800 ${
         on ? "text-gold-ink dark:text-gold" : "text-zinc-400"
       }`}
     >

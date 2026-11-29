@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { FavoriteButton } from "@/components/FavoriteButton";
 import { createPortal } from "react-dom";
 import { HALLS, HALL_SHORT, orderedStations, type Hall } from "@/lib/halls";
 import { compactRange, dayHours, mealNow, statusAt, type CampusTime } from "@/lib/hours";
@@ -119,13 +120,15 @@ function HallColumn({
                 {items.map((it) => {
                   const select = () => onSelect({ item: it, context: `${hall.name} · ${station} · ${meal}` });
                   return (
-                    <div key={it.name} className="py-2.5">
+                    <div key={it.name} className="flex items-center gap-1 py-2.5">
                       <button
                         onClick={select}
-                        className="block w-full text-left text-[16.5px] leading-snug hover:text-accent active:opacity-70"
+                        className="block min-w-0 flex-1 text-left text-[16.5px] leading-snug hover:text-accent active:opacity-70"
                       >
                         {it.name}
                       </button>
+                      {/* The star's 44px tap area hangs into the row's padding, so the list stays as tight as before. */}
+                      <FavoriteButton dish={it.name} source="home_menu" className="-my-2.5 -mr-2" />
                     </div>
                   );
                 })}
